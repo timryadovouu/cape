@@ -32,6 +32,15 @@ final class BufferManager: ObservableObject {
     var onNewItem: ((BufferItem) -> Void)?
     /// Fired with the QR codes found in a copied image (each already saved).
     var onQRCodes: (([String]) -> Void)?
+    /// Fired when Secure Mode let a copy from another app go by without saving it.
+    var onSkippedCopy: (() -> Void)?
+
+    /// The clipboard as Cape itself last filled it (dictation, the eyedropper,
+    /// Get my IP, a task's title): saved like any copy, but in Secure Mode it goes
+    /// by quietly — the "enabled" reminder waits for a copy from another app.
+    private static var ownChangeCount: Int?
+    /// Call right after Cape writes to the clipboard.
+    static func markOwnCopy() { ownChangeCount = NSPasteboard.general.changeCount }
 
     private let settings: Settings
     private var lastChangeCount: Int
@@ -168,6 +177,14 @@ final class BufferManager: ObservableObject {
         let pb = NSPasteboard.general
         guard pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
+        // Secure Mode: the copy works as usual, Cape just doesn't keep it.
+        if settings.secureMode {
+            // Forget the last saved text, or copying it again afterwards would
+            // look like a repeat and be dropped.
+            io.async { [weak self] in self?.lastText = nil }
+            if pb.changeCount != Self.ownChangeCount { onSkippedCopy?() }
+            return
+        }
 
         // Read the pasteboard on the main thread, then do the heavy file I/O
         // off the main thread so large videos don't hitch the UI.
@@ -364,6 +381,12 @@ final class BufferManager: ObservableObject {
             pb.writeObjects([item.url as NSURL])
         }
         lastChangeCount = pb.changeCount   // don't re-capture our own copy
+    }
+
+    /// Secure Mode is turning off: what's on the clipboard now was copied while it
+    /// was on, so it isn't saved later either.
+    func skipCurrentClipboard() {
+        lastChangeCount = NSPasteboard.general.changeCount
     }
 
     /// Open the localBuffer folder in Finder to browse all dates.

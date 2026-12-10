@@ -9,6 +9,9 @@ final class Settings: ObservableObject {
     @Published var bufferRetentionDays: Int { didSet { d.set(bufferRetentionDays, forKey: "bufferRetentionDays") } }
     @Published var clearBufferAtEndOfDay: Bool { didSet { d.set(clearBufferAtEndOfDay, forKey: "clearBufferAtEndOfDay") } }
     @Published var scanQRInImages: Bool { didSet { d.set(scanQRInImages, forKey: "scanQRInImages") } }
+    /// Secure Mode: copies stay on the clipboard but aren't saved to the buffer.
+    /// Kept across launches — a restart mid-way shouldn't start saving again.
+    @Published var secureMode: Bool { didSet { d.set(secureMode, forKey: "secureMode") } }
     /// Ports (dev servers on localhost) is on — off, it isn't checked at all.
     @Published var showPorts: Bool { didSet { d.set(showPorts, forKey: "showPorts") } }
     /// The Tools page: its tiles' order, and the ones not shown there (a hidden
@@ -24,6 +27,12 @@ final class Settings: ObservableObject {
     @Published var openMediaOnHover: Bool { didSet { d.set(openMediaOnHover, forKey: "openMediaOnHover") } }
     /// What the music island shows while playing: the equalizer or the cover.
     @Published var musicIslandCover: Bool { didSet { d.set(musicIslandCover, forKey: "musicIslandCover") } }
+    /// A click on the music island plays / pauses (else it opens the Media tab).
+    @Published var mediaIslandClickToggles: Bool {
+        didSet { d.set(mediaIslandClickToggles, forKey: "mediaIslandClickToggles") }
+    }
+    /// A new track's name drops down under the brow for a few seconds.
+    @Published var showTrackChange: Bool { didSet { d.set(showTrackChange, forKey: "showTrackChange") } }
     @Published var showCharging: Bool { didSet { d.set(showCharging, forKey: "showCharging") } }
 
     // MARK: Tools — global shortcut per tool (Tool.rawValue → combo)
@@ -112,6 +121,7 @@ final class Settings: ObservableObject {
         bufferRetentionDays = d.object(forKey: "bufferRetentionDays") as? Int ?? 7
         clearBufferAtEndOfDay = d.object(forKey: "clearBufferAtEndOfDay") as? Bool ?? false
         scanQRInImages = d.object(forKey: "scanQRInImages") as? Bool ?? true
+        secureMode = d.object(forKey: "secureMode") as? Bool ?? false
         showPorts = d.object(forKey: "showPorts") as? Bool ?? true
         // Keep known items, append new ones (like the tabs).
         var tools = (d.stringArray(forKey: "toolItemOrder") ?? []).filter { ToolItem(rawValue: $0) != nil }
@@ -122,8 +132,10 @@ final class Settings: ObservableObject {
         disabledTools = d.stringArray(forKey: "disabledTools") ?? [ToolItem.myIP.rawValue]
         recallMinutes = d.object(forKey: "recallMinutes") as? Int ?? 30
         defaultModuleRaw = d.string(forKey: "defaultModuleRaw") ?? Module.tasks.rawValue
-        openMediaOnHover = d.object(forKey: "openMediaOnHover") as? Bool ?? true
+        openMediaOnHover = d.object(forKey: "openMediaOnHover") as? Bool ?? false
         musicIslandCover = d.object(forKey: "musicIslandCover") as? Bool ?? false
+        mediaIslandClickToggles = d.object(forKey: "mediaIslandClickToggles") as? Bool ?? true
+        showTrackChange = d.object(forKey: "showTrackChange") as? Bool ?? true
         showCharging = d.object(forKey: "showCharging") as? Bool ?? true
         toolShortcuts = d.data(forKey: "toolShortcuts")
             .flatMap { try? JSONDecoder().decode([String: Shortcut].self, from: $0) } ?? [:]

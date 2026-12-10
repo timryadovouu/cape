@@ -4,6 +4,9 @@ struct BufferPanel: View {
     @ObservedObject var manager: BufferManager
     @ObservedObject var state: NotchState
     @ObservedObject var voice: VoiceDictation
+    @ObservedObject var settings: Settings
+
+    private var secureMode: Bool { settings.secureMode }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -65,6 +68,19 @@ struct BufferPanel: View {
                 }
                 .buttonStyle(.plain)
                 .help("Open the buffer folder to browse any date")
+
+                // Secure Mode: copies aren't saved while the lock is shut.
+                Button { state.toggleSecureMode?() } label: {
+                    AnimatedLock(locked: secureMode, color: secureMode ? .coral : .white)
+                        .opacity(secureMode ? 1 : 0.55)
+                        .frame(width: 40, height: 32)
+                        .background((secureMode ? Color.coral : .white).opacity(secureMode ? 0.16 : 0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .animation(.easeOut(duration: 0.2), value: secureMode)
+                }
+                .buttonStyle(.plain)
+                .help(secureMode ? String(localized: "Secure Mode is on — copies aren't saved. Click to turn it off")
+                                 : String(localized: "Secure Mode: stop saving copies"))
 
                 Button(action: manager.clearToday) {
                     Label("Clear day", systemImage: "trash")

@@ -29,9 +29,11 @@
 
 ## What it does
 
-- **Music**: Spotify and cmus, with covers and seeking. F7–F9 work for cmus too.
+- **Music**: Spotify and cmus, with covers and seeking, and the name of each new
+  track under the notch. F7–F9 work for cmus too.
 - **Clipboard**: everything you copy is kept as files, day by day. Pin, drag out,
-  and links from QR codes in screenshots.
+  and links from QR codes in screenshots. **Secure Mode** (a shortcut, or the
+  padlock) stops keeping copies while you handle passwords.
 - **Tasks with reminders**: write "call mom at 3pm", and at 3pm it drops down from
   the notch: ✓ done or ⏰ later.
 - **Dictation**: hold a key, talk, and the text is on your clipboard. Whisper runs

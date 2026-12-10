@@ -2,7 +2,9 @@ import SwiftUI
 import AppKit
 
 /// Opens the settings as a normal, standalone window (not inside the notch).
-final class SettingsWindowController {
+/// While it's open Cape is a regular app — in ⌘Tab and the Dock, with the icon
+/// picked in Settings › General; closed, it's back to living in the notch only.
+final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let settings: Settings
     private let buffer: BufferManager
@@ -19,6 +21,7 @@ final class SettingsWindowController {
         self.voice = voice
         self.updater = updater
         self.shell = shell
+        super.init()
     }
 
     /// Which page the sidebar shows — kept across launches.
@@ -55,8 +58,10 @@ final class SettingsWindowController {
                 }
             }
             w.setFrameAutosaveName("CapeSettings")
+            w.delegate = self
             window = w
         }
+        becomeRegularApp()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -65,15 +70,38 @@ final class SettingsWindowController {
     func toggle() {
         if let w = window, w.isVisible {
             w.orderOut(nil)
+            becomeAccessoryApp()
         } else {
             show()
         }
     }
 }
 
+extension SettingsWindowController {
+    /// Closed (red button, ⌘W): Cape leaves ⌘Tab and the Dock again.
+    func windowWillClose(_ notification: Notification) {
+        becomeAccessoryApp()
+    }
+
+    /// In ⌘Tab and the Dock. Switching the policy can put the bundle's own icon
+    /// back on the Dock tile, so the picked one is set again.
+    private func becomeRegularApp() {
+        guard NSApp.activationPolicy() != .regular else { return }
+        NSApp.setActivationPolicy(.regular)
+        if let icon = AppIconChoice.saved.image { NSApp.applicationIconImage = icon }
+    }
+
+    /// Back to the notch only. (Minimized, the window keeps its Dock tile — it
+    /// isn't closed — so this runs only when it's closed or hidden.)
+    private func becomeAccessoryApp() {
+        guard NSApp.activationPolicy() != .accessory else { return }
+        NSApp.setActivationPolicy(.accessory)
+    }
+}
+
 /// A page of the settings sidebar.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, tips, updates, notch, tabs, timer, tasks, buffer, screenTime, voice, tools, terminal, claude
+    case general, tips, updates, notch, tabs, media, timer, tasks, buffer, screenTime, voice, tools, terminal, claude
     var id: String { rawValue }
 
     var title: String {
@@ -83,6 +111,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .updates: return String(localized: "Updates")
         case .notch: return String(localized: "Notch")
         case .tabs: return String(localized: "Tabs")
+        case .media: return String(localized: "Media")     // the tab's own name
         case .timer: return String(localized: "Timer")
         case .tasks: return String(localized: "Tasks")
         case .buffer: return String(localized: "Buffer")
@@ -100,6 +129,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .updates: return "arrow.down.circle.fill"
         case .notch: return "rectangle.topthird.inset.filled"
         case .tabs: return "square.grid.2x2.fill"
+        case .media: return "music.note"
         case .timer: return "timer"
         case .tasks: return "checklist"
         case .buffer: return "doc.on.clipboard.fill"
@@ -118,6 +148,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .updates: return .coral
         case .notch: return Color(white: 0.2)
         case .tabs: return .indigo
+        case .media: return Color(red: 0.98, green: 0.24, blue: 0.36)
         case .timer: return .red
         case .tasks: return .orange
         case .buffer: return .blue
@@ -132,7 +163,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     static let groups: [[SettingsPage]] = [
         [.general, .tips, .updates],
         [.notch, .tabs],
-        [.timer, .tasks, .buffer, .screenTime, .voice, .tools, .terminal, .claude],
+        [.media, .timer, .tasks, .buffer, .screenTime, .voice, .tools, .terminal, .claude],
     ]
 }
 
@@ -212,6 +243,7 @@ struct SettingsView: View {
         case .updates: Section { UpdatesSection(updater: updater, settings: settings) }
         case .notch: notch
         case .tabs: tabs
+        case .media: mediaPage
         case .timer: timer
         case .tasks: tasks
         case .buffer: bufferPage
@@ -313,7 +345,7 @@ struct SettingsView: View {
         }
         Section("Around the camera") {
             tip("music.note", "Music island",
-                "Click it to pause or play; rest on it a moment to open Music.")
+                "Click it to pause or play. Settings › Media can make a click — or resting on it — open Media instead.")
             tip("sparkle", "Claude island",
                 "Coral while Claude works, amber when it waits for you, Clawd when it finished while you were away. Hover it for your sessions and Allow / Deny; slide left along the top to open the full panel.")
             tip("timer", "Timer and reminders",
@@ -321,7 +353,7 @@ struct SettingsView: View {
         }
         Section("Handy") {
             tip("doc.on.clipboard", "Buffer",
-                "Everything you copy is kept as a file: click to copy again, drag it out, ⭐ to pin. QR codes in copied screenshots become links.")
+                "Everything you copy is kept as a file: click to copy again, drag it out, ⭐ to pin. QR codes in copied screenshots become links. Copying passwords? 🔒 Secure Mode keeps them out.")
             tip("bell", "Times in words",
                 "Write “call mom at 3pm” or “in 20 minutes” in a task — the time becomes a reminder.")
             tip("mic", "Dictation",
@@ -358,11 +390,6 @@ struct SettingsView: View {
             Stepper(value: $settings.recallMinutes, in: 1...240, step: 5) {
                 Text("Back to the default tab after \(settings.recallMinutes) min")
             }
-            Toggle("Open Media when hovering the music island", isOn: $settings.openMediaOnHover)
-            Picker("While music plays, the island shows", selection: $settings.musicIslandCover) {
-                Text("Equalizer").tag(false)
-                Text("Album cover").tag(true)
-            }
         }
         Section("Flashes") {
             Toggle("Show battery level when the charger connects", isOn: $settings.showCharging)
@@ -378,6 +405,42 @@ struct SettingsView: View {
             Text("Reorder the tabs with the arrows; switch one off to hide it.")
                 .font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    /// Media: one switch for all of it (the Media tab's own, as in Tabs), the
+    /// island on the brow, and the new-track strip.
+    @ViewBuilder private var mediaPage: some View {
+        let on = settings.isEnabled(.media)
+        Section {
+            Toggle("Media in Cape", isOn: Binding(get: { settings.isEnabled(.media) },
+                                                  set: { settings.setModuleEnabled(.media, $0) }))
+        } footer: {
+            Text("Off, Cape doesn't ask Spotify or cmus anything: no island on the brow, no Media tab. F7–F9 still control cmus while it runs.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        Section {
+            Picker("While music plays, the island shows", selection: $settings.musicIslandCover) {
+                Text("Equalizer").tag(false)
+                Text("Album cover").tag(true)
+            }
+            Toggle("Click the island to play or pause", isOn: $settings.mediaIslandClickToggles)
+            Toggle("Open Media when hovering the music island", isOn: $settings.openMediaOnHover)
+        } header: {
+            Text("Island")
+        } footer: {
+            Text("With click to play or pause off, a click on the island opens Media.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .disabled(!on)
+        Section {
+            Toggle("Show the name of a new track", isOn: $settings.showTrackChange)
+        } header: {
+            Text("New track")
+        } footer: {
+            Text("When the next track starts, its cover, title and artist drop down under the brow for a few seconds. A click opens Media.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .disabled(!on)
     }
 
     @ViewBuilder private var timer: some View {
@@ -611,6 +674,7 @@ struct SettingsView: View {
             shortcutRow(.colorPicker)
             shortcutRow(.cleanKeyboard)
             shortcutRow(.myIP)
+            shortcutRow(.secureMode)
         } header: {
             Text("Shortcuts")
         } footer: {

@@ -61,6 +61,26 @@ final class MediaController: ObservableObject {
     /// screenshot tool, which runs beside the real app and must never steer playback).
     private let mediaKeys: Bool
 
+    /// Music in Cape (Settings › Media; the Media tab's switch). Off, Spotify and
+    /// cmus aren't asked anything and nothing is shown — but the media keys still
+    /// reach cmus (see `updateKeysOnly`).
+    var tracking = true {
+        didSet {
+            guard tracking != oldValue else { return }
+            cmusKeysOnly = false
+            lastTrackKey = nil              // back on: like a launch, no "new track" strip
+            if tracking { poll() } else { publish(.none, NowPlaying()) }
+        }
+    }
+    /// Music is off and cmus runs (Spotify doesn't): Cape holds Now Playing only
+    /// to pass F7 / F8 / F9 on to `cmus-remote`, without reading what plays.
+    private var cmusKeysOnly = false
+
+    /// A different track started playing (not the first one seen after launch,
+    /// and not a pause / resume) — for the strip under the brow.
+    var onTrackChange: (() -> Void)?
+    private var lastTrackKey: String?
+
     init(mediaKeys: Bool = true) {
         self.mediaKeys = mediaKeys
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
@@ -75,7 +95,11 @@ final class MediaController: ObservableObject {
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-                if app?.bundleIdentifier == "com.spotify.client" { self?.poll() }
+                guard let self, app?.bundleIdentifier == "com.spotify.client" else { return }
+                if note.name == NSWorkspace.didLaunchApplicationNotification {
+                    self.spotifyStartingUntil = Date().addingTimeInterval(20)
+                }
+                self.poll()
             }
         }
         if mediaKeys { setupMediaKeys() }
@@ -88,11 +112,27 @@ final class MediaController: ObservableObject {
         NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == "com.spotify.client" }
     }
 
+    /// Spotify just opened. It answers nothing until it has loaded, and its
+    /// "Paused" notice for the track it brings back isn't a query (see
+    /// `spotifyChanged`) — so for a while it's asked every 2 s, until it shows,
+    /// instead of at the paused pace of 30 s.
+    private var spotifyStartingUntil = Date.distantPast
+
+    /// The Media tab is on screen. Spotify announces play, pause and a new track,
+    /// but not a seek (or ⏮ back to the start of the same track) — so while its
+    /// progress bar can be seen, Spotify is asked every 10 s instead of every
+    /// 15–30, and once right away when the tab opens.
+    var panelVisible = false {
+        didSet { if panelVisible && !oldValue { poll() } }
+    }
+
     /// Every second, but cheap: decides whether a real query is due.
     private func tick() {
+        guard tracking else { updateKeysOnly(); return }
         let interval: TimeInterval
         if spotifyRunning {
-            interval = isPlaying ? 15 : 30      // it notifies us; this only re-syncs
+            let starting = source != .spotify && Date() < spotifyStartingUntil
+            interval = starting ? 2 : panelVisible ? 10 : (isPlaying ? 15 : 30)   // it notifies us; this only re-syncs
         } else if cmusRemote != nil, cmusRunning() {
             interval = isPlaying ? 2 : 6        // no notifications from cmus
         } else {
@@ -139,6 +179,7 @@ final class MediaController: ObservableObject {
     }
 
     private func poll() {
+        guard tracking else { return }
         lastPoll = Date()
         let spotify = spotifyRunning && Date() >= spotifyQuietUntil
         let remote = cmusRemote
@@ -164,11 +205,18 @@ final class MediaController: ObservableObject {
 
     private func publish(_ source: MediaSource, _ info: NowPlaying) {
         DispatchQueue.main.async {
+            // A query still on its way when music was switched off.
+            guard self.tracking || source == .none else { return }
             // Keep the bar gliding: while the same track keeps playing, a reading
             // within ~1.5 s of where we already are is just query jitter (or cmus's
             // whole-second position) — only re-anchor on a real jump (seek, pause,
             // new track). Re-anchoring every poll made the bar hop back a little.
             let sameTrack = source == self.source && info.title == self.title && info.artist == self.artist
+            if !info.title.isEmpty {
+                let key = "\(source.rawValue)|\(info.title)|\(info.artist)"
+                if let last = self.lastTrackKey, last != key, info.isPlaying { self.onTrackChange?() }
+                self.lastTrackKey = key
+            }
             let predicted = self.position + (self.isPlaying ? info.sampledAt.timeIntervalSince(self.positionDate) : 0)
             let smooth = sameTrack && info.isPlaying && self.isPlaying && abs(info.position - predicted) < 1.5
             if !smooth {
@@ -193,16 +241,21 @@ final class MediaController: ObservableObject {
     /// `cmus-remote`. (It also puts the cmus track in Control Center.)
     private func setupMediaKeys() {
         let c = MPRemoteCommandCenter.shared()
-        func handle(_ command: MPRemoteCommand, _ action: @escaping (MediaController) -> Void) {
+        /// `keysOnly`: also with music off (play / pause need to know the state,
+        /// which isn't read then — so only ⏯, ⏭ and ⏮ go through).
+        func handle(_ command: MPRemoteCommand, keysOnly: Bool = true,
+                    _ action: @escaping (MediaController) -> Void) {
             command.addTarget { [weak self] _ in
-                guard let self, self.source == .cmus else { return .noActionableNowPlayingItem }
+                guard let self, self.source == .cmus || (keysOnly && self.cmusKeysOnly) else {
+                    return .noActionableNowPlayingItem
+                }
                 action(self)
                 return .success
             }
         }
         handle(c.togglePlayPauseCommand) { $0.playPause() }
-        handle(c.playCommand) { if !$0.isPlaying { $0.playPause() } }
-        handle(c.pauseCommand) { if $0.isPlaying { $0.playPause() } }
+        handle(c.playCommand, keysOnly: false) { if !$0.isPlaying { $0.playPause() } }
+        handle(c.pauseCommand, keysOnly: false) { if $0.isPlaying { $0.playPause() } }
         handle(c.nextTrackCommand) { $0.next() }
         handle(c.previousTrackCommand) { $0.previous() }
         c.changePlaybackPositionCommand.addTarget { [weak self] event in
@@ -215,8 +268,28 @@ final class MediaController: ObservableObject {
 
     private var claimsNowPlaying = false
 
-    private func updateNowPlaying() {
+    /// Music off: hold Now Playing while cmus runs and Spotify doesn't (Spotify
+    /// takes the keys itself), so F7–F9 reach cmus. Control Center shows just
+    /// "cmus" — the track isn't read.
+    private func updateKeysOnly() {
         guard mediaKeys else { return }
+        let want = cmusRemote != nil && !spotifyRunning && cmusRunning()
+        guard want != cmusKeysOnly else { return }
+        cmusKeysOnly = want
+        let center = MPNowPlayingInfoCenter.default()
+        if want {
+            center.nowPlayingInfo = [MPMediaItemPropertyTitle: "cmus"]
+            center.playbackState = .paused
+            claimsNowPlaying = true
+        } else if claimsNowPlaying {
+            center.nowPlayingInfo = nil
+            center.playbackState = .stopped
+            claimsNowPlaying = false
+        }
+    }
+
+    private func updateNowPlaying() {
+        guard mediaKeys, !cmusKeysOnly else { return }    // music off: `updateKeysOnly` holds it
         let center = MPNowPlayingInfoCenter.default()
         guard source == .cmus else {
             if claimsNowPlaying {           // hand Now Playing back (e.g. to Spotify)
@@ -387,7 +460,7 @@ final class MediaController: ObservableObject {
     }
 
     private func control(spotify: String, cmus: [String]) {
-        let src = source
+        let src = cmusKeysOnly ? .cmus : source
         let remote = cmusRemote
         queue.async { [weak self] in
             switch src {

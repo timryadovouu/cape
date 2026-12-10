@@ -154,7 +154,7 @@ struct TourCaption: View {
         case .module(.tasks):
             Text("Write the time in words — “call mom at 3pm”, “in 20 minutes” — and when it's due a strip drops from the notch: ✓ done, ⏰ later. The 🔔 on a task opens its card with a calendar.")
         case .module(.buffer):
-            Text("Everything you copy lands here: click to copy again, drag out, ⭐ to pin. 🎙 Dictation too — start with “note” or “заметка” and it goes to Tasks instead, time and all: “note call mom at 3pm”.")
+            Text("Everything you copy lands here: click to copy again, drag out, ⭐ to pin. 🎙 Dictation too — start with “note” or “заметка” and it goes to Tasks instead, time and all: “note call mom at 3pm”. Copying passwords? 🔒 Secure Mode keeps them out.")
         case .module(.screenTime):
             Text("Where the day went, by app and by category — and with ⚡, how much of the battery each app used: “46m · 6%”. Click a category to filter; the chart button shows the week.")
         case .tools:

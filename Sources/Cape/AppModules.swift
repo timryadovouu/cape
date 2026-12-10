@@ -40,14 +40,17 @@ final class AppModules {
         shell = ShellIntegration(settings: settings)
 
         // What's switched off doesn't run at all: Screen Time (time and battery)
-        // with its tab, Claude with "Track Claude Code sessions", and a turned-off
-        // Pomodoro tab cancels a running timer, so its island goes too.
+        // with its tab, music with the Media tab, Claude with "Track Claude Code
+        // sessions", and a turned-off Pomodoro tab cancels a running timer, so
+        // its island goes too.
         subs.append(settings.$disabledModules.sink { [weak self] disabled in
             guard let self else { return }
             let screenTime = !disabled.contains(Module.screenTime.rawValue)
             usage.setActive(screenTime)
             energy.setActive(screenTime)
             if disabled.contains(Module.timer.rawValue), pomodoro.isActive { pomodoro.cancel() }
+            // Music off: Spotify and cmus aren't asked anything (F7–F9 still reach cmus).
+            media.tracking = !disabled.contains(Module.media.rawValue)
         })
         subs.append(settings.$trackClaude.sink { [weak self] on in self?.claude.setActive(on) })
     }

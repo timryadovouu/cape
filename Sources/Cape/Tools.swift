@@ -4,8 +4,10 @@ import SwiftUI
 
 /// One-shot utilities — not tabs. They live on the Tools page (the grid button
 /// in the rail) and can each get a global shortcut in Settings › Tools.
+/// Secure Mode is only a shortcut here: its switch is in the Buffer tab, and it
+/// has no tile (it isn't a `ToolItem`).
 enum Tool: String, CaseIterable, Identifiable {
-    case colorPicker, cleanKeyboard, myIP
+    case colorPicker, cleanKeyboard, myIP, secureMode
     var id: String { rawValue }
 
     var name: String {
@@ -13,6 +15,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .colorPicker: return String(localized: "Pick color")
         case .cleanKeyboard: return String(localized: "Clean keyboard")
         case .myIP: return String(localized: "Get my IP")
+        case .secureMode: return String(localized: "Secure Mode")
         }
     }
     var detail: String {
@@ -20,6 +23,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .colorPicker: return String(localized: "Copies the hex to the buffer")
         case .cleanKeyboard: return String(localized: "Locks keys while you wipe it")
         case .myIP: return String(localized: "Country and public IPv4")
+        case .secureMode: return String(localized: "Copies aren't saved to the buffer")
         }
     }
     var icon: String {
@@ -27,6 +31,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .colorPicker: return "eyedropper"
         case .cleanKeyboard: return "keyboard"
         case .myIP: return "globe.europe.africa"
+        case .secureMode: return "lock"
         }
     }
     /// Stable id for the global hotkey registration.
@@ -35,6 +40,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .colorPicker: return 1
         case .cleanKeyboard: return 2
         case .myIP: return 3
+        case .secureMode: return 4
         }
     }
 }
@@ -77,6 +83,8 @@ extension AppModules {
             keyboardCleaner.start()
         case .myIP:
             state.lookUpIP?()
+        case .secureMode:
+            state.toggleSecureMode?()
         }
     }
 }

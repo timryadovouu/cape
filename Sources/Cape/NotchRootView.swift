@@ -49,9 +49,11 @@ struct NotchRootView: View {
     private var notchH: CGFloat { metrics.notchHeight }
     /// A pomodoro session exists (running or paused) — the collapsed pill stays up.
     private var timerActive: Bool { !state.expanded && pomodoro.isActive }
-    private var playing: Bool { media.isPlaying }
+    private var playing: Bool { media.isPlaying && settings.isEnabled(.media) }
     /// A track is loaded but paused.
-    private var paused: Bool { !state.expanded && media.source != .none && !media.isPlaying }
+    private var paused: Bool {
+        !state.expanded && media.source != .none && !media.isPlaying && settings.isEnabled(.media)
+    }
 
     private var rightExt: CGFloat {
         guard timerActive else { return 0 }
@@ -68,7 +70,8 @@ struct NotchRootView: View {
     /// With a strip down (dictation, `cape done`, a reminder) and no Claude island,
     /// an empty one keeps the brow symmetric around the camera.
     private var claudeExt: CGFloat {
-        showClaude ? claudeW : (showNotice || showIP || showDone || showReminder ? Self.islandWidth : 0)
+        showClaude ? claudeW
+            : (showNotice || showSecure || showIP || showDone || showTrack || showReminder ? Self.islandWidth : 0)
     }
 
     /// The sessions list dropped down from the Claude island (on hover).
@@ -76,27 +79,38 @@ struct NotchRootView: View {
     /// The dictation strip ("needs a model" → download → ready) — under the brow,
     /// unless the Claude list is open.
     private var showNotice: Bool { !state.expanded && state.voiceNotice && !showPeek }
+    /// Secure Mode switched on / off, or a copy it didn't save — you just did that.
+    private var showSecure: Bool {
+        !state.expanded && state.secureNote != nil && !showPeek && !showNotice
+    }
     /// Get my IP, asked by its shortcut — before `cape done`: you just asked.
     private var showIP: Bool {
-        !state.expanded && state.myIPInStrip && state.myIP != nil && !showPeek && !showNotice
+        !state.expanded && state.myIPInStrip && state.myIP != nil && !showPeek && !showNotice && !showSecure
     }
     /// A terminal command finished — after the ones above, which it waits behind.
     private var showDone: Bool {
-        !state.expanded && state.shellDone != nil && !showPeek && !showNotice && !showIP
+        !state.expanded && state.shellDone != nil && !showPeek && !showNotice && !showSecure && !showIP
+    }
+    /// A new track started (Settings › Media) — after the ones above.
+    private var showTrack: Bool {
+        !state.expanded && state.trackStrip && settings.isEnabled(.media)
+            && !showPeek && !showNotice && !showSecure && !showIP && !showDone
     }
     /// A task came due — it stays until answered, so the brief ones above go over
     /// it for their few seconds and it comes back.
     private var showReminder: Bool {
         !state.expanded && !todo.ringing.isEmpty && !state.reminderHidden
-            && !showPeek && !showNotice && !showDone
+            && !showPeek && !showNotice && !showSecure && !showDone && !showTrack
     }
     /// Whatever hangs below the brow, and how tall it is.
-    private var showDrop: Bool { showPeek || showNotice || showIP || showDone || showReminder }
+    private var showDrop: Bool { showPeek || showNotice || showSecure || showIP || showDone || showTrack || showReminder }
     private var dropH: CGFloat {
         showPeek ? peekContentH
             : showNotice ? VoiceNoticePanel.height
+            : showSecure ? SecureStrip.height
             : showIP ? IPStrip.height
             : showDone ? ShellDoneStrip.height
+            : showTrack ? TrackStrip.height
             : showReminder ? ReminderStrip.height : 0
     }
     private var peekContentH: CGFloat {
@@ -173,6 +187,11 @@ struct NotchRootView: View {
                     .frame(width: peekW, height: VoiceNoticePanel.height)
                     .offset(x: peekShift, y: islandH)
                     .transition(Self.panelSwap)
+            } else if showSecure, let note = state.secureNote {
+                SecureStrip(note: note) { state.toggleSecureMode?() }
+                    .frame(width: peekW, height: SecureStrip.height)
+                    .offset(x: peekShift, y: islandH)
+                    .transition(Self.panelSwap)
             } else if showIP, let info = state.myIP {
                 IPStrip(info: info) { state.copyMyIP() }
                     .frame(width: peekW, height: IPStrip.height)
@@ -181,6 +200,11 @@ struct NotchRootView: View {
             } else if showDone, let done = state.shellDone {
                 ShellDoneStrip(done: done) { state.openShellDone() }
                     .frame(width: peekW, height: ShellDoneStrip.height)
+                    .offset(x: peekShift, y: islandH)
+                    .transition(Self.panelSwap)
+            } else if showTrack {
+                TrackStrip(media: media) { state.openMediaTab?() }
+                    .frame(width: peekW, height: TrackStrip.height)
                     .offset(x: peekShift, y: islandH)
                     .transition(Self.panelSwap)
             } else if showReminder {
@@ -261,6 +285,10 @@ struct NotchRootView: View {
                 if let alert = state.alert, let level = alert.battery {
                     ChargingBadge(level: level)
                         .transition(.scale.combined(with: .opacity))
+                } else if let alert = state.alert, let lock = alert.lock {
+                    AnimatedLock(locked: lock == .locking, animateOnAppear: true, scale: 1.05)
+                        .id(lock)
+                        .transition(.scale.combined(with: .opacity))
                 } else if let alert = state.alert {
                     HStack(spacing: 5) {
                         Image(systemName: alert.icon)
@@ -280,7 +308,7 @@ struct NotchRootView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(Color.coral)
                     } else if settings.musicIslandCover, let art = media.artwork {
-                        // The album cover instead of the equalizer (Settings › Notch).
+                        // The album cover instead of the equalizer (Settings › Media).
                         Image(nsImage: art)
                             .resizable()
                             .scaledToFill()
@@ -304,11 +332,12 @@ struct NotchRootView: View {
             .frame(width: leftExt)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            // Click the music island: ⏸ → play, equalizer → pause.
+            // Click the music island: ⏸ → play, equalizer → pause — or, with that
+            // off in Settings › Media, open the Media tab.
             .onTapGesture {
                 guard state.alert == nil, playing || paused else { return }
                 state.mediaIslandClicked = true
-                media.playPause()
+                if settings.mediaIslandClickToggles { media.playPause() } else { state.openMediaTab?() }
             }
 
             // Center — camera area, drawn empty.

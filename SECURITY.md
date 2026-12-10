@@ -26,7 +26,10 @@ and credited to you in the changelog, if you like.
 
 ## What Cape touches
 
-Everything stays on your Mac — no accounts, no telemetry. Network use is limited
+Everything stays on your Mac — no accounts, no telemetry. The clipboard history is
+kept as plain files in Cape's own folder; turn on **Secure Mode** (its shortcut, or
+the padlock in the Buffer tab) while you copy passwords and other secrets, and
+nothing you copy is saved until you turn it off. Network use is limited
 to the update check and download (GitHub Releases), Spotify cover images, the
 one-time dictation model download, and — only if you turn it on and use it — Get
 my IP's single HTTPS request to `https://api.2ip.io/`. Optional integrations write to files outside

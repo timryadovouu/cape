@@ -20,7 +20,8 @@ Everything Cape does, in detail. For the short version, see the [README](../READ
 
 Hover the notch and Cape opens; move away and it closes. Tabs sit on the left of
 the icon rail; on the right are **Tools**, the coral **Settings** gear and
-**⏻ Quit** (hold it until the ring closes). There's no Dock or menu bar icon (Cape runs as an `LSUIElement` app).
+**⏻ Quit** (hold it until the ring closes). There's no Dock or menu bar icon (Cape runs as an `LSUIElement` app),
+except while Settings is open: then Cape is in ⌘Tab and the Dock, so you can switch back to it.
 
 - It stays on the built-in screen, so plugging in a TV or a second display
   doesn't move it. On a Mac without a notch it draws one at the top center.
@@ -39,16 +40,18 @@ not Activity Monitor's higher figure. It's measured only while the panel is open
 
 **The closed notch** still shows a few things:
 
-- **Left**: an equalizer while music plays (or the album cover, Settings › Notch)
-  and a coral ⏸ when paused. Click it to pause or play; rest on it a moment to open
-  Media (can be turned off). Short flashes appear here too: a coral clip on copy,
-  Focus / Break when the timer changes phase, the picked color, a QR link, a new
-  Cape version, and a ⚡ with the battery level when you plug in the charger.
+- **Left**: an equalizer while music plays (or the album cover, Settings › Media)
+  and a coral ⏸ when paused. Click it to pause or play (Settings › Media can make a
+  click, or resting on it, open Media instead). Short flashes appear here too: a
+  coral clip on copy, a coral padlock when Secure Mode switches, Focus / Break when
+  the timer changes phase, the picked color, a QR link, a new Cape version, and a ⚡
+  with the battery level when you plug in the charger.
 - **Right**: the Claude Code island (see [Claude Code](#claude-code)) and the
   Pomodoro countdown (hover it for pause / next / cancel).
 - **Below**: strips that need more room drop down from the brow: the Claude
-  sessions list, the dictation model download, Get my IP, `cape done` and a task
-  that's due. The islands above stay where they are.
+  sessions list, the dictation model download, Secure Mode on / off, Get my IP,
+  `cape done`, the name of a new track (if that's on) and a task that's due. The
+  islands above stay where they are.
 
 The islands either side of the camera are the same width, so the brow grows evenly.
 
@@ -78,6 +81,18 @@ ripped as one file with a cue sheet and tracks in `Disc 1` / `CD2` folders work 
 
 **Media keys (F7 / F8 / F9) work for cmus.** Cape forwards them, and the track shows
 up in Control Center.
+
+Spotify says when it plays, pauses or moves to a new track, but not when you jump
+within a track, so the tab asks it where it is as it opens and every 10 seconds
+while it's on screen. cmus says nothing, so Cape asks it every 2 seconds while it
+plays.
+
+**Settings › Media** has one switch for all of it: off, Cape doesn't ask Spotify or
+cmus anything — no island, no tab — while F7–F9 still reach cmus. There too: the
+equalizer or the cover in the island, whether a click on the island plays / pauses
+or opens Media, opening Media on hover (off by default), and **the name of a new
+track** (on by default): when the next track starts, its cover, title and artist
+drop down under the brow for 3 seconds. A click on it opens Media.
 
 ### Timer
 
@@ -136,6 +151,20 @@ buffer folder in a `YYYY-MM-DD` subfolder per day: text, images and copied files
 - **Copy an image with a QR code** (a screenshot to the clipboard with ⌃⇧⌘4, say)
   and the code's link appears as its own entry right under it. Can be turned off.
 - The **mic** button dictates straight into the buffer (see [Voice dictation](#voice-dictation)).
+- **Secure Mode** — for passwords and other secrets: while it's on, copying works as
+  usual, but nothing is saved here. Turn it on and off with the **padlock** (between
+  Finder and Clear day) or its shortcut (Settings › Tools). A coral padlock snaps
+  shut left of the brow, with *Secure Mode enabled* on a green tag below it — or
+  swings open, with *disabled* on a red one. Nothing stays on the brow: the first copy
+  from another app after you turn it on (or after a launch) shows the same padlock
+  once, and a click on its strip turns it off. Cape's own copies — dictation, the
+  color picker, Get my IP, a task's title — go by quietly. It stays on across
+  launches, and what's on the clipboard when you turn it off isn't saved either.
+
+<p align="center">
+  <img src="screenshots/secureOn.png" width="49%" alt="Secure Mode enabled" />
+  <img src="screenshots/secureOff.png" width="49%" alt="Secure Mode disabled" />
+</p>
 
 ### Screen Time
 
@@ -167,6 +196,8 @@ a global shortcut in Settings › Tools (any combination with ⌘, ⌥ or ⌃, n
 permission needed). There a table has each tool with two checkboxes: **On / off**
 (off, it doesn't run at all and its shortcut does nothing) and **In the notch**
 (whether it has a tile here — a tool without one still runs by its shortcut).
+Secure Mode's shortcut is set there too; it has no tile — its switch is the padlock
+in the Buffer tab.
 
 - **Pick color**: the system magnifier; click any pixel and its hex (`#FA834D`) is
   copied to the clipboard and the buffer, with a swatch flashing in the notch. Esc
@@ -199,7 +230,8 @@ permission needed). There a table has each tool with two checkboxes: **On / off*
 ## Voice dictation
 
 The **mic** button in the Buffer tab turns speech into text **on your Mac**: no audio
-leaves it. The text lands on the clipboard and in the buffer.
+leaves it. The text lands on the clipboard and in the buffer (in Secure Mode, only
+on the clipboard); the coral clip flashes either way.
 
 - **Local Whisper** via [WhisperKit](https://github.com/argmaxinc/WhisperKit), on the
   Neural Engine. Pick the model in Settings › Voice (Tiny to Large v3 Turbo; bigger
@@ -305,15 +337,19 @@ The function reports by dropping a small file into Cape's data folder.
 ## Settings
 
 The coral **gear** opens a window with a sidebar of pages, like System Settings. It
-remembers its size and the last page.
+remembers its size and the last page. While it's open, Cape is in ⌘Tab and the Dock
+with the icon you picked; ⌘W closes it.
 
 - **General**: launch at login, Track Claude Code, language, app icon.
 - **Tips**: how to use Cape on one page, and *Show the tour*.
 - **Updates**: current version, check for updates, install & relaunch, automatic checks.
-- **Notch**: the default tab, when to go back to it, opening Media from the music
-  island, equalizer or album cover in that island, the charging flash.
+- **Notch**: the default tab, when to go back to it, the charging flash.
 - **Tabs**: turn tabs on or off and reorder them. A tab that's off doesn't run: with
-  Screen Time off nothing is counted; with the Timer off a running Pomodoro stops.
+  Screen Time off nothing is counted; with the Timer off a running Pomodoro stops;
+  with Media off Spotify and cmus aren't asked anything.
+- **Media**: music in Cape on or off altogether (the same switch as its tab), the
+  island (equalizer or cover, click to play / pause or open Media, open Media on
+  hover), the name of a new track.
 - **Timer**: break lengths, the end-of-session sound, and whether it plays during a Focus.
 - **Tasks**: the reminder sound, how long ⏰ snoozes, hiding and bringing back an
   unanswered reminder.
@@ -324,8 +360,8 @@ remembers its size and the last page.
 - **Voice**: the model (downloaded once, with a delete button), spoken language,
   translate to English, the double-tap key, hold-to-talk keys, preloading at launch.
 - **Tools**: one table — each tool On / off and In the notch (the mouse wheel and
-  QR switches are in it too); a shortcut for each tool; Get my IP's address and
-  ▶ Test.
+  QR switches are in it too); a shortcut for each tool and for Secure Mode; Get my
+  IP's address and ▶ Test.
 - **Terminal**: install / remove `cape done`, its sound, and long commands with their threshold.
 - **Claude**: Allow / Deny from the notch and its timeout; Clawd (on / off, how long
   he waits, when he falls asleep); a sound when a session finishes.
@@ -418,7 +454,8 @@ Get my IP's one request to 2ip.io.
 ## Permissions
 
 - **Automation**, for Spotify (AppleScript). macOS asks the first time; without it
-  the track and controls don't work. cmus needs `cmus-remote` on your `PATH`.
+  the track and controls don't work. cmus needs `cmus-remote` where Homebrew puts it
+  (`/opt/homebrew/bin` or `/usr/local/bin`) or in `/usr/bin`.
 - **Microphone**, for dictation, asked on first use.
 - **Accessibility** (System Settings → Privacy & Security), for the dictation keys,
   Clean keyboard and Reverse wheel.

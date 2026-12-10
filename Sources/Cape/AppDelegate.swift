@@ -12,8 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         modules.voice.preloadIfReady()   // warm the dictation model so the first use isn't slow
     }
 
-    /// A minimal main menu. It stays hidden (accessory app), but wiring up the
-    /// standard Edit items makes ⌘A / ⌘C / ⌘V / ⌘X / ⌘Z work in text fields.
+    /// A minimal main menu. It shows only while Settings is open (Cape is a
+    /// regular app then); the standard Edit items make ⌘A / ⌘C / ⌘V / ⌘X / ⌘Z
+    /// work in text fields, and ⌘W closes the window.
     private func setupMainMenu() {
         let mainMenu = NSMenu()
 
@@ -23,6 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(withTitle: "Quit Cape",
                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
+
+        let fileItem = NSMenuItem()
+        mainMenu.addItem(fileItem)
+        let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(withTitle: "Close Window",
+                         action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        fileItem.submenu = fileMenu
 
         let editItem = NSMenuItem()
         mainMenu.addItem(editItem)

@@ -55,6 +55,10 @@ struct MediaPanel: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // As the tab opens, and every 10 s while it's on screen, Spotify is asked
+        // where it is — it doesn't announce a seek.
+        .onAppear { media.panelVisible = true }
+        .onDisappear { media.panelVisible = false }
     }
 
     /// Cover art (Spotify's, or the album folder's / embedded one for cmus); a
@@ -159,5 +163,51 @@ private struct ProgressScrubber: View {
         return s >= 3600
             ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
             : String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+/// A new track started: its cover, title and artist, dropped down from the brow
+/// for a few seconds (Settings › Media, off by default). A click opens Media.
+struct TrackStrip: View {
+    @ObservedObject var media: MediaController
+    var onTap: () -> Void
+
+    static let height: CGFloat = 34
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if let art = media.artwork {
+                    Image(nsImage: art).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.coral)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.white.opacity(0.08))
+                }
+            }
+            .frame(width: 22, height: 22)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            Text(verbatim: media.title)
+                .font(.system(size: 11.5, weight: .semibold))
+                .lineLimit(1)
+                .layoutPriority(1)
+            if !media.artist.isEmpty {
+                Text(verbatim: media.artist)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .lineLimit(1)
+                    .frame(minWidth: 44, alignment: .leading)   // a long title leaves it "Art…", not a sliver
+                    .fixedSize(horizontal: media.artist.count <= 6, vertical: false)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(.white)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
     }
 }

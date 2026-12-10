@@ -168,9 +168,11 @@ enum Screenshots {
         let peekH = name.hasPrefix("voice") ? VoiceNoticePanel.height
             : name.hasPrefix("done") ? ShellDoneStrip.height
             : name.hasPrefix("remind") ? ReminderStrip.height
+            : name.hasPrefix("secure") ? SecureStrip.height
             : ClaudePeekPanel.height(sessions: modules.claude.sessions, permissions: modules.claude.permissions)
         let size = NSSize(width: metrics.notchWidth + 2 * NotchRootView.islandWidth
-                            + (name == "claude" ? 60 : name.hasPrefix("voice") || name.hasPrefix("done") || name.hasPrefix("remind") ? 520 : 140),
+                            + (name == "claude" ? 60
+                               : ["voice", "done", "remind", "secure"].contains(where: name.hasPrefix) ? 520 : 140),
                           height: metrics.notchHeight + NotchRootView.topOvershoot + peekH + 24)
         let root = NotchRootView(state: state, pomodoro: modules.pomodoro, media: modules.media,
                                  claude: modules.claude, settings: modules.settings, todo: modules.todo,
@@ -294,12 +296,22 @@ enum Screenshots {
                             }
                             // Then a due task's strip: as it drops, and hovered (✓ / ⏰).
                             func shootRemind(_ i: Int) {
-                                guard i < 2 else { NSApp.terminate(nil); return }
+                                guard i < 2 else { shootSecure(0); return }
                                 modules.todo.ringForDemo(2)
                                 captureClaudePeek(modules, to: out, name: i == 0 ? "remind" : "remindHover",
                                                   open: false, configure: { s in
                                     s.reminderHover = i == 1
                                 }) { shootRemind(i + 1) }
+                            }
+                            // Then Secure Mode switching on (the padlock shuts) and off (it opens).
+                            func shootSecure(_ i: Int) {
+                                guard i < 2 else { NSApp.terminate(nil); return }
+                                modules.todo.dismissRinging()
+                                captureClaudePeek(modules, to: out, name: i == 0 ? "secureOn" : "secureOff",
+                                                  open: false, configure: { s in
+                                    s.flashSecure(i == 0 ? .locking : .opening, duration: 10)
+                                    s.secureNote = i == 0 ? .enabled : .disabled
+                                }) { shootSecure(i + 1) }
                             }
                             func shoot(_ i: Int) {
                                 guard i < phases.count else { shootDone(0); return }

@@ -84,7 +84,8 @@ struct ExpandedPanel: View {
                     case .media: MediaPanel(media: modules.media)
                     case .timer: PomodoroPanel(model: modules.pomodoro, claude: modules.claude)
                     case .tasks: TodoPanel(store: modules.todo, state: state)
-                    case .buffer: BufferPanel(manager: modules.buffer, state: state, voice: modules.voice)
+                    case .buffer: BufferPanel(manager: modules.buffer, state: state, voice: modules.voice,
+                                              settings: modules.settings)
                     case .screenTime: ScreenTimePanel(usage: modules.usage, energy: modules.energy, state: state, settings: settings)
                     }
                 }

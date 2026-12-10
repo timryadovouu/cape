@@ -40,6 +40,8 @@ final class VoiceDictation: ObservableObject, @unchecked Sendable {
     /// Dictation was asked for (a key) but the model isn't downloaded yet — the
     /// notch says so and Settings › Voice opens on its Download button.
     var onNeedsModel: (() -> Void)?
+    /// The transcript was put on the clipboard (not a "note", which goes to Tasks).
+    var onCopied: (() -> Void)?
 
     private let settings: Settings
     private let todo: TodoStore
@@ -283,6 +285,8 @@ final class VoiceDictation: ObservableObject, @unchecked Sendable {
                         let pb = NSPasteboard.general
                         pb.clearContents()
                         pb.setString(text, forType: .string)
+                        BufferManager.markOwnCopy()
+                        self?.onCopied?()
                     }
                 }
                 self?.status = .idle

@@ -18,6 +18,7 @@ enum EyeDropper {
             let pb = NSPasteboard.general
             pb.clearContents()
             pb.setString(hex, forType: .string)
+            BufferManager.markOwnCopy()
             onPick(hex, c)
         }
     }

@@ -69,6 +69,10 @@ final class NotchController {
             self?.state.flashCopy()
         }
         modules.buffer.onQRCodes = { [weak self] codes in self?.state.flashQR(codes) }
+        modules.buffer.onSkippedCopy = { [weak self] in self?.secureCopySkipped() }
+        state.toggleSecureMode = { [weak self] in self?.toggleSecureMode() }
+        state.openMediaTab = { [weak self] in self?.openMediaTab() }
+        modules.media.onTrackChange = { [weak self] in self?.trackChanged() }
         modules.shell.onDone = { [weak self] done in self?.commandFinished(done) }
         modules.pomodoro.onPhaseChange = { [weak self] phase in
             self?.state.flashPhase(phase)
@@ -81,6 +85,9 @@ final class NotchController {
         state.lookUpIP = { [weak self] in self?.lookUpIP() }
         // Dictation without a model: the strip under the brow, with ⬇ to download.
         modules.voice.onNeedsModel = { [weak self] in self?.showVoiceNotice() }
+        // Dictation's text is on the clipboard: the copy flash, every time — even
+        // when the buffer doesn't keep it (Secure Mode, the same text again).
+        modules.voice.onCopied = { [weak self] in self?.state.flashCopy(evenInSecureMode: true) }
         voiceSub = modules.voice.$status.sink { [weak self] status in
             DispatchQueue.main.async { self?.voiceStatusChanged(status) }
         }
@@ -250,6 +257,19 @@ final class NotchController {
             panel.ignoresMouseEvents = false
             return
         }
+        // Secure Mode's strip: stays while hovered; "enabled" takes the click (off).
+        if let zone = secureZone(), zone.contains(mouse) {
+            if !secureHovered {
+                secureHovered = true
+                secureHide?.cancel()
+            }
+            panel.ignoresMouseEvents = false
+            return
+        }
+        if secureHovered {
+            secureHovered = false
+            hideSecureNote(after: 1.5)
+        }
         // The Get my IP strip: stays while hovered, a click copies the IP.
         if let zone = myIPZone(), zone.contains(mouse) {
             if !myIPHovered {
@@ -275,6 +295,19 @@ final class NotchController {
         if shellDoneHovered {
             shellDoneHovered = false
             hideShellDone(after: 1.5)
+        }
+        // The new-track strip stays while hovered, and takes the click (Media).
+        if let zone = trackZone(), zone.contains(mouse) {
+            if !trackHovered {
+                trackHovered = true
+                trackHide?.cancel()
+            }
+            panel.ignoresMouseEvents = false
+            return
+        }
+        if trackHovered {
+            trackHovered = false
+            hideTrackStrip(after: 1.5)
         }
         // The reminder strip: hovering shows ✓ / ⏰ (and keeps it from sliding away).
         if let zone = reminderStripZone(), zone.contains(mouse) {
@@ -388,6 +421,107 @@ final class NotchController {
         let left = mediaLeftEdge()
         let top = f.maxY - metrics.notchHeight
         let bottom = top - ShellDoneStrip.height - 6
+        return NSRect(x: left - 6, y: bottom, width: right - left + 12, height: top - bottom)
+    }
+
+    // MARK: - Secure Mode
+
+    private var secureHide: DispatchWorkItem?
+    private var secureHovered = false
+    /// The first copy since Secure Mode came on has said so; the rest go by
+    /// quietly. Not kept: after a launch the first copy says it again.
+    private var secureHintShown = false
+    private static let secureFlashSeconds: TimeInterval = 2.2
+    private static let secureHintSeconds: TimeInterval = 3
+
+    /// Its shortcut, the lock in the Buffer tab, or a click on the "enabled" strip.
+    private func toggleSecureMode() {
+        let on = !modules.settings.secureMode
+        modules.settings.secureMode = on
+        secureHintShown = false
+        // What's on the clipboard now was copied while it was on: not saved later either.
+        if !on { modules.buffer.skipCurrentClipboard() }
+        // Open, the Buffer tab's lock shows it; the padlock and strip are for the closed brow.
+        guard !state.expanded else { return }
+        state.flashSecure(on ? .locking : .opening, duration: Self.secureFlashSeconds)
+        showSecureNote(on ? .enabled : .disabled, for: Self.secureFlashSeconds)
+    }
+
+    /// Secure Mode let a copy go by. Only the first one says so — the same lock
+    /// and "enabled" strip as turning it on (with the brow closed — open, it
+    /// waits for the next copy).
+    private func secureCopySkipped() {
+        guard !secureHintShown, !state.expanded else { return }
+        secureHintShown = true
+        state.flashSecure(.locking, duration: Self.secureHintSeconds)
+        showSecureNote(.enabled, for: Self.secureHintSeconds)
+    }
+
+    private func showSecureNote(_ note: NotchState.SecureNote, for seconds: TimeInterval) {
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) { state.secureNote = note }
+        if secureHovered { secureHide?.cancel() } else { hideSecureNote(after: seconds) }
+    }
+
+    private func hideSecureNote(after seconds: TimeInterval) {
+        secureHide?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) { self?.state.secureNote = nil }
+        }
+        secureHide = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    /// The strip itself, below the brow.
+    private func secureZone() -> NSRect? {
+        guard state.secureNote != nil, !state.expanded, !state.voiceNotice, !state.claudePeek else { return nil }
+        let f = metrics.screenFrame
+        let right = metrics.centerX + metrics.notchWidth / 2 + claudeSlotW
+        let left = mediaLeftEdge()
+        let top = f.maxY - metrics.notchHeight
+        let bottom = top - SecureStrip.height - 6
+        return NSRect(x: left - 6, y: bottom, width: right - left + 12, height: top - bottom)
+    }
+
+    // MARK: - New track
+
+    private var trackHide: DispatchWorkItem?
+    private var trackHovered = false
+
+    /// A different track started playing: its name under the brow for a few
+    /// seconds — if that's on (Settings › Media) and the notch is closed.
+    private func trackChanged() {
+        guard modules.settings.showTrackChange, modules.settings.isEnabled(.media), !state.expanded else { return }
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) { state.trackStrip = true }
+        if trackHovered { trackHide?.cancel() } else { hideTrackStrip(after: 3) }
+    }
+
+    private func hideTrackStrip(after seconds: TimeInterval) {
+        trackHide?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) { self?.state.trackStrip = false }
+        }
+        trackHide = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    /// The music island's click (with "click to play / pause" off) or the
+    /// new-track strip's: the notch opens on Media.
+    private func openMediaTab() {
+        trackHide?.cancel()
+        state.trackStrip = false
+        expand(to: .media)
+    }
+
+    /// The strip itself, below the brow — when nothing fresher hangs there.
+    private func trackZone() -> NSRect? {
+        guard state.trackStrip, !state.expanded, !state.voiceNotice, !state.claudePeek,
+              state.secureNote == nil, !(state.myIP != nil && state.myIPInStrip),
+              state.shellDone == nil else { return nil }
+        let f = metrics.screenFrame
+        let right = metrics.centerX + metrics.notchWidth / 2 + claudeSlotW
+        let left = mediaLeftEdge()
+        let top = f.maxY - metrics.notchHeight
+        let bottom = top - TrackStrip.height - 6
         return NSRect(x: left - 6, y: bottom, width: right - left + 12, height: top - bottom)
     }
 
@@ -514,7 +648,8 @@ final class NotchController {
     }
     /// A strip hangs under the brow (not counting the Claude list).
     private var anyStrip: Bool {
-        state.voiceNotice || (state.myIP != nil && state.myIPInStrip) || state.shellDone != nil || reminderStripUp
+        state.voiceNotice || state.secureNote != nil || (state.myIP != nil && state.myIPInStrip)
+            || state.shellDone != nil || state.trackStrip || reminderStripUp
     }
 
     /// Its width: the dot's island, or wider for three or four Clawds.

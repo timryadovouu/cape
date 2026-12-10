@@ -4,6 +4,61 @@ All notable changes to Cape are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project aims to follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] — 2026-12-11
+
+### Added
+- **Secure Mode** — while it's on, copies work as usual, but the buffer doesn't
+  keep them. Turn it on and off with its shortcut (record one in Settings ›
+  Tools › Shortcuts) or the padlock in the Buffer tab, between Finder and *Clear
+  day*. As it switches, a coral padlock slides out left of the brow — its
+  shackle drops in and snaps shut, or lifts and swings open, like Face ID's —
+  and a strip below says *Secure Mode* with **enabled** on a green tag or
+  **disabled** on a red one. Nothing stays on the brow: the first copy from
+  another app after you turn it on (or after a launch) brings the same padlock
+  and strip once, and a click on the strip turns it off. Cape's own copies —
+  dictation, the eyedropper, Get my IP, a task's title — go by quietly. It stays
+  on across launches, and turning it off doesn't save what's on the clipboard
+  at that moment.
+- **Settings › Media** — music on one page, named like the tab (*Музыка* in
+  Russian). **Media in Cape** is the tab's own switch: off, Cape doesn't ask
+  Spotify or cmus anything — no island on the brow, no tab — while F7–F9 still
+  reach cmus when it runs (play / pause, next, previous; Control Center then
+  shows just "cmus"). **Click the island to play or pause** is on by default;
+  off, a click on the island opens Media. The island's *Equalizer / Album
+  cover* and *Open Media when hovering* moved here from Settings › Notch.
+- **The name of a new track** — on by default (Settings › Media). When the
+  next track starts, its cover, title and artist drop down under the brow for
+  3 seconds; the strip stays while the cursor is on it, and a click opens
+  Media. Pausing, resuming and launching Cape don't show it.
+- **Cape in ⌘Tab while Settings is open** — the Settings window makes Cape a
+  regular app, with the icon picked in Settings › General, in ⌘Tab and the
+  Dock; close it (⌘W or the red button) and Cape is back in the notch only.
+
+### Changed
+- **Resting on the music island no longer opens Media** — a click still plays
+  or pauses. Hovering to open is now off by default; turn it back on in
+  Settings › Media.
+- **Dictation always flashes the coral clip** — the text is on the clipboard,
+  ready to paste. The flash used to come from the buffer saving the text, so
+  there was none in Secure Mode or when the same text was dictated twice.
+- The *Music island* tip says *Media*, like the tab, and points to Settings ›
+  Media. The *Buffer* tip and the tour's Buffer step mention Secure Mode.
+
+### Fixed
+- **Switching the Media tab off turns the music off** — the island used to stay
+  on the brow (without answering clicks), and Cape kept asking Spotify and cmus
+  what was playing.
+- **Spotify shows up as soon as it opens** — since 0.6.1 its island could take
+  30–40 seconds to appear: Spotify answers nothing while it loads, and the
+  "paused" notice for the track it brings back no longer sent a query, so Cape
+  waited for its slow paused-time check. For 20 seconds after Spotify opens,
+  Cape now asks every 2 seconds until it shows.
+- **A seek in Spotify shows in the Media tab** — Spotify announces play, pause
+  and a new track, but not a jump within the track (dragging its bar, or ⏮ back
+  to the start), so Cape's progress bar kept running from the old spot until the
+  next check, 15 seconds later or at a pause. Now the Media tab asks Spotify as
+  it opens and every 10 seconds while it's on screen.
+
 ## [0.6.1] — 2026-11-19
 
 ### Changed
@@ -494,6 +549,7 @@ Initial public beta.
 - A standalone **Settings** window, Launch at login, and GitHub Actions CI +
   releases.
 
+[0.7.0]: https://github.com/timryadovouu/cape/releases/tag/v0.7.0
 [0.5.3]: https://github.com/timryadovouu/cape/releases/tag/v0.5.3
 [0.5.2]: https://github.com/timryadovouu/cape/releases/tag/v0.5.2
 [0.5.1]: https://github.com/timryadovouu/cape/releases/tag/v0.5.1

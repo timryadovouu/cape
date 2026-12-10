@@ -133,6 +133,7 @@ struct TodoPanel: View {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+        BufferManager.markOwnCopy()
     }
 
     private var activeList: some View {

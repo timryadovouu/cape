@@ -6,6 +6,8 @@ extension Color {
     static let coral = Color(red: 0.980, green: 0.514, blue: 0.302)
     /// The one red: focus time, Quit, CPU, delete / stop.
     static let capeRed = Color(red: 1.0, green: 0.35, blue: 0.35)
+    /// The "done" green (✓ of `cape done`, Secure Mode enabled).
+    static let capeGreen = Color(red: 0.3, green: 0.85, blue: 0.45)
 }
 
 /// The interface language — English (the default) or Russian, set in

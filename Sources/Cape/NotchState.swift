@@ -8,7 +8,13 @@ struct NotchAlert: Equatable {
     var color: Color
     /// Set for the charging flash: battery level 0…1 (drawn as `ChargingBadge`).
     var battery: Double? = nil
+    /// Set for Secure Mode: the padlock (`AnimatedLock`) and what it does.
+    var lock: LockFlash? = nil
 }
+
+/// Secure Mode's padlock on the left: shutting as it turns on (or on the first
+/// copy it doesn't save), swinging open as it turns off.
+enum LockFlash: Equatable { case locking, opening }
 
 /// A finished terminal command, for the `cape done` strip.
 struct ShellDone: Equatable {
@@ -61,6 +67,16 @@ final class NotchState: ObservableObject {
     @Published var myIPInStrip = false
     /// Runs the lookup (set by NotchController).
     var lookUpIP: (() -> Void)?
+    /// Secure Mode's strip under the brow: on (just turned on, or the first copy
+    /// it didn't save) or off.
+    enum SecureNote: Equatable { case enabled, disabled }
+    @Published var secureNote: SecureNote?
+    /// Turns Secure Mode on or off, with its flash (set by NotchController).
+    var toggleSecureMode: (() -> Void)?
+    /// A new track started: its name under the brow (Settings › Media).
+    @Published var trackStrip = false
+    /// Opens the notch on the Media tab (set by NotchController).
+    var openMediaTab: (() -> Void)?
     /// The welcome tour's current step, while it's showing (keeps the notch open).
     @Published var tourStep: Int?
     /// The music island was clicked (play / pause) — don't open Media from that hover.
@@ -128,9 +144,20 @@ final class NotchState: ObservableObject {
     /// Icon-only effect shown on a new copy. Lowest priority: it never replaces a
     /// richer alert on screen (e.g. the picked color, whose hex the buffer then
     /// captures as a copy a moment later).
-    func flashCopy() {
-        if let a = alert, a.text != nil || a.battery != nil { return }
+    /// `evenInSecureMode`: Cape's own copies (dictation, Get my IP) — the text is
+    /// on the clipboard either way, and that's what you wait for.
+    func flashCopy(evenInSecureMode: Bool = false) {
+        if settings.secureMode && !evenInSecureMode { return }    // nothing was saved
+        if let a = alert, a.text != nil || a.battery != nil || a.lock != nil { return }
         show(NotchAlert(icon: "doc.on.clipboard.fill", text: nil, color: .coral), duration: 1.4)
+    }
+
+    /// Secure Mode: the coral padlock on the left — locking as it turns on,
+    /// opening as it turns off (the strip below says which).
+    func flashSecure(_ lock: LockFlash, duration: TimeInterval) {
+        show(NotchAlert(icon: lock == .opening ? "lock.open.fill" : "lock.fill", text: nil, color: .coral,
+                        lock: lock),
+             duration: duration)
     }
 
     /// Charger connected: bolt + filling battery + percent.
@@ -173,7 +200,8 @@ final class NotchState: ObservableObject {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(r.ip, forType: .string)
-        flashCopy()
+        BufferManager.markOwnCopy()
+        flashCopy(evenInSecureMode: true)
     }
 
     /// Shown when a Pomodoro phase changes (rest starts / next focus starts).

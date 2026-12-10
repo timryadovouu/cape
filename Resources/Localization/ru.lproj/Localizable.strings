@@ -127,12 +127,12 @@
 "Taller panel" = "Высокая панель";
 "Tasks, Buffer and Screen Time have a little bar at the bottom: tap it to make the panel taller." = "У Задач, Буфера и Экранного времени внизу есть полоска: нажми — панель станет выше.";
 "Music island" = "Музыкальный островок";
-"Click it to pause or play; rest on it a moment to open Music." = "Клик — пауза или play; задержи курсор — откроется Музыка.";
+"Click it to pause or play. Settings › Media can make a click — or resting on it — open Media instead." = "Клик — пауза или play. В Настройках › Музыка можно сделать так, чтобы клик или задержка курсора открывали Музыку.";
 "Claude island" = "Островок Claude";
 "Coral while Claude works, amber when it waits for you, Clawd when it finished while you were away. Hover it for your sessions and Allow / Deny; slide left along the top to open the full panel." = "Коралловый, пока Claude работает, янтарный — когда ждёт тебя, Clawd — когда закончил, пока тебя не было. Наведи — увидишь сессии и «Да / Нет»; веди влево по верху — откроется вся панель.";
 "Timer and reminders" = "Таймер и напоминания";
 "Hover the countdown for pause / next / cancel. When a task is due, a strip drops down from the notch: hover it for ✓ (done) and ⏰ (later)." = "Наведи на отсчёт — появятся пауза / дальше / отмена. Когда подходит время задачи, из чёлки выпадает плашка: наведи — появятся ✓ (готово) и ⏰ (позже).";
-"Everything you copy is kept as a file: click to copy again, drag it out, ⭐ to pin. QR codes in copied screenshots become links." = "Всё, что копируешь, хранится файлом: клик — скопировать снова, перетащи — вынести, ⭐ — закрепить. QR-коды из скриншотов становятся ссылками.";
+"Everything you copy is kept as a file: click to copy again, drag it out, ⭐ to pin. QR codes in copied screenshots become links. Copying passwords? 🔒 Secure Mode keeps them out." = "Всё, что копируешь, хранится файлом: клик — скопировать снова, перетащи — вынести, ⭐ — закрепить. QR-коды из скриншотов становятся ссылками. Копируешь пароли? 🔒 Secure Mode не даст им сюда попасть.";
 "Times in words" = "Время словами";
 "Write “call mom at 3pm” or “in 20 minutes” in a task — the time becomes a reminder." = "Напиши в задаче «позвонить маме в 15:00» или «через 20 минут» — время станет напоминанием.";
 "Dictation" = "Диктовка";
@@ -366,7 +366,7 @@
 "Spotify or cmus: the cover, click or drag the bar to seek, click the time for time left. F7–F9 work for cmus too." = "Spotify или cmus: обложка, перемотка кликом или перетаскиванием полоски, клик по времени — сколько осталось. F7–F9 работают и для cmus.";
 "Pomodoro with a countdown beside the notch — hover it for pause / next / cancel without opening the panel." = "Помодоро с отсчётом рядом с чёлкой — наведи на него: пауза / дальше / отмена, не открывая панель.";
 "Write the time in words — “call mom at 3pm”, “in 20 minutes” — and when it's due a strip drops from the notch: ✓ done, ⏰ later. The 🔔 on a task opens its card with a calendar." = "Пиши время словами — «позвонить маме в 15:00», «через 20 минут» — и в нужный момент из чёлки выпадет плашка: ✓ готово, ⏰ позже. 🔔 у задачи открывает её карточку с календарём.";
-"Everything you copy lands here: click to copy again, drag out, ⭐ to pin. 🎙 Dictation too — start with “note” or “заметка” and it goes to Tasks instead, time and all: “note call mom at 3pm”." = "Сюда попадает всё, что копируешь: клик — скопировать снова, перетащи — вынести, ⭐ — закрепить. 🎙 И диктовка: начни со слова «заметка» или «note» — и текст уйдёт в Задачи, вместе со временем: «заметка позвонить маме в 15:00».";
+"Everything you copy lands here: click to copy again, drag out, ⭐ to pin. 🎙 Dictation too — start with “note” or “заметка” and it goes to Tasks instead, time and all: “note call mom at 3pm”. Copying passwords? 🔒 Secure Mode keeps them out." = "Сюда попадает всё, что копируешь: клик — скопировать снова, перетащи — вынести, ⭐ — закрепить. 🎙 И диктовка: начни со слова «заметка» или «note» — и текст уйдёт в Задачи, вместе со временем: «заметка позвонить маме в 15:00». Копируешь пароли? 🔒 Secure Mode не даст им сюда попасть.";
 "Where the day went, by app and by category — and with ⚡, how much of the battery each app used: “46m · 6%”. Click a category to filter; the chart button shows the week." = "Куда ушёл день — по приложениям и категориям, а с ⚡ — сколько батареи съело каждое приложение: «46 мин · 6%». Клик по категории — фильтр, кнопка графика — вся неделя.";
 "Color picker, keyboard cleaning, Ports — what's running on localhost, reversed mouse wheel and links from QR codes. Hold a tile to move it; Settings › Tools shows, hides or switches off each." = "Пипетка, чистка клавиатуры, Порты — что запущено на localhost, реверс колеса мыши и ссылки из QR-кодов. Зажми плитку, чтобы переставить; в Настройках › Инструменты каждую можно показать, скрыть или выключить.";
 "With the notch closed, small islands show what's going on. They're clickable — hover or click them." = "Когда чёлка закрыта, маленькие островки показывают, что происходит. Они живые — наводи и кликай.";
@@ -412,3 +412,21 @@
 "Hold to quit Cape" = "Удерживай, чтобы выйти из Cape";
 "Clawd waits until you open each session" = "Clawd ждёт, пока откроешь каждую сессию";
 "With several sessions finished in one app, switching to it — or opening one of them from the list — counts only for that one: Clawd stays until you've opened the rest. Off: switching to the app sends him home." = "Если в одном приложении закончилось несколько сессий, переключение в него — или открытие одной из списка — засчитывается только ей: Clawd остаётся, пока не откроешь остальные. Выключено: переключился в приложение — Clawd уходит.";
+
+/* Secure Mode */
+"Secure Mode" = "Secure Mode";
+"Copies aren't saved to the buffer" = "Скопированное не сохраняется в буфер";
+"enabled" = "включён";
+"disabled" = "выключен";
+"Secure Mode is on — copies aren't saved. Click to turn it off" = "Secure Mode включён — скопированное не сохраняется. Нажми, чтобы выключить";
+"Secure Mode: stop saving copies" = "Secure Mode: не сохранять скопированное";
+
+/* Settings › Media */
+"Media in Cape" = "Музыка в Cape";
+"Off, Cape doesn't ask Spotify or cmus anything: no island on the brow, no Media tab. F7–F9 still control cmus while it runs." = "Выключено — Cape ничего не спрашивает у Spotify и cmus: нет островка на брови и вкладки «Музыка». F7–F9 по-прежнему управляют cmus, пока он запущен.";
+"Island" = "Островок";
+"Click the island to play or pause" = "Клик по островку — пауза / продолжить";
+"With click to play or pause off, a click on the island opens Media." = "Если это выключено, клик по островку открывает вкладку «Музыка».";
+"New track" = "Новый трек";
+"Show the name of a new track" = "Показывать название нового трека";
+"When the next track starts, its cover, title and artist drop down under the brow for a few seconds. A click opens Media." = "Когда начинается следующий трек, под бровью на несколько секунд появляются его обложка, название и исполнитель. Клик открывает вкладку «Музыка».";
